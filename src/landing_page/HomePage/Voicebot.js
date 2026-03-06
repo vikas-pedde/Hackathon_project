@@ -1,62 +1,111 @@
-const speak = (text) => {
-  const speech = new SpeechSynthesisUtterance(text);
+const SARVAM_API_KEY = 'sk_6m8htz82_gmm7EeQTCmuWQgeL5AixadbR'; // Replace with your actual Sarvam API key
 
-  // Auto detect language from text
-  if (/[\u0C80-\u0CFF]/.test(text)) speech.lang = "kn-IN"; // Kannada
-  else if (/[\u0B80-\u0BFF]/.test(text)) speech.lang = "ta-IN"; // Tamil
-  else if (/[\u0C00-\u0C7F]/.test(text)) speech.lang = "te-IN"; // Telugu
-  else if (/[\u0D00-\u0D7F]/.test(text)) speech.lang = "ml-IN"; // Malayalam
-  else speech.lang = "en-US"; // English
+async function speechToText(audioBlob) {
+  const formData = new FormData();
+  formData.append('file', audioBlob);
+  formData.append('model', 'saarika:v1');
+  formData.append('language_code', 'auto');
 
-  window.speechSynthesis.speak(speech);
-};
+  const response = await fetch('https://api.sarvam.ai/speech-to-text', {
+    method: 'POST',
+    headers: {
+      'api-subscription-key': SARVAM_API_KEY,
+    },
+    body: formData,
+  });
 
-const startVoiceBot = () => {
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    alert("Speech Recognition not supported in this browser");
-    return;
+  if (!response.ok) {
+    throw new Error('STT failed');
   }
 
-  const recognition = new SpeechRecognition();
+  const data = await response.json();
+  return { transcript: data.transcript, language_code: data.language_code };
+}
 
-  // Browser listens in English but understands Indian accents
-  recognition.lang = "en-IN";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+async function textToSpeech(text, language_code) {
+  const response = await fetch('https://api.sarvam.ai/text-to-speech', {
+    method: 'POST',
+    headers: {
+      'api-subscription-key': SARVAM_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      inputs: [text],
+      target_language_code: language_code,
+      speaker: 'meera',
+      model: 'bulbul:v1',
+    }),
+  });
 
-  recognition.start();
+  if (!response.ok) {
+    throw new Error('TTS failed');
+  }
 
-  speak("Hello! I can help you with finance and government schemes.");
+  const data = await response.json();
+  return data.audio_url; // Assuming it returns audio_url
+}
 
-  recognition.onresult = async (event) => {
-    const userSpeech = event.results[0][0].transcript;
-    console.log("User:", userSpeech);
+const startVoiceBot = (setMessages, setIsChatActive) => {
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then((stream) => {
+      const mediaRecorder = new MediaRecorder(stream);
+      let audioChunks = [];
 
-    try {
-      const res = await fetch("http://localhost:5000/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: userSpeech
-        }),
-      });
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunks.push(event.data);
+      };
 
-      const data = await res.json();
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+        try {
+          const { transcript, language_code } = await speechToText(audioBlob);
+          console.log('User:', transcript);
 
-      console.log("AI:", data.reply);
+          setMessages(prev => [...prev, { sender: 'user', text: transcript }]);
 
-      speak(data.reply);
+          // Send to chat API
+          const res = await fetch("http://localhost:5000/api/chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              message: transcript,
+              language: language_code
+            }),
+          });
 
-    } catch (err) {
-      console.error(err);
-      speak("Sorry something went wrong");
-    }
-  };
+          const data = await res.json();
+          const aiReply = data.reply;
+          console.log('AI:', aiReply);
+
+          setMessages(prev => [...prev, { sender: 'ai', text: aiReply }]);
+
+          // TTS
+          const audioUrl = await textToSpeech(aiReply, language_code);
+          const audio = new Audio(audioUrl);
+          audio.play();
+
+        } catch (err) {
+          console.error(err);
+          // Fallback to browser TTS
+          const speech = new SpeechSynthesisUtterance("Sorry, something went wrong");
+          window.speechSynthesis.speak(speech);
+        }
+      };
+
+      // Start recording
+      mediaRecorder.start();
+      // Stop after 5 seconds (adjust as needed)
+      setTimeout(() => {
+        mediaRecorder.stop();
+      }, 5000);
+
+    })
+    .catch((err) => {
+      console.error('Microphone access denied', err);
+      alert('Microphone access is required for voice chat');
+    });
 };
 
-export default startVoiceBot;
+export { startVoiceBot };

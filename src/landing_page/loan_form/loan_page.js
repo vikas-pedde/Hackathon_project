@@ -1,8 +1,8 @@
 import React from "react";
-import Loan from "./loan";
+import LoanForm from "./loan.js";
 
 function LoanPage() {
-  return <Loan />;
+  return <LoanForm />;
 }
 
 export default LoanPage;

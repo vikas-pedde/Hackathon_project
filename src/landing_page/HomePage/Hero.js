@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
-import startVoiceBot from "./Voicebot.js";
+import { startVoiceBot } from "./Voicebot.js";
 
 function Hero() {
   const totalSlides = 5;
   const [current, setCurrent] = useState(0);
+  const [messages, setMessages] = useState([]);
+  const [isChatActive, setIsChatActive] = useState(false);
 
   const nextSlide = () => {
     setCurrent((prev) => (prev + 1) % totalSlides);
@@ -121,7 +123,7 @@ function Hero() {
       </section>
 
       {/* Mic Section */}
-      <div className="ai-mic" id="aiMic" onClick={startVoiceBot}>
+      <div className="ai-mic" id="aiMic" onClick={() => { setIsChatActive(true); startVoiceBot(setMessages, setIsChatActive); }}>
         <div className="mic-text">Click here to get started</div>
         <div className="ai-ring"></div>
         <div className="ai-core">
@@ -149,13 +151,15 @@ function Hero() {
           </svg>
         </div>
       </div>
-      <div className="chat-box">
-        {messages.map((msg, index) => (
-          <div key={index} className={msg.sender}>
-            <b>{msg.sender === "user" ? "You" : "AI"}:</b> {msg.text}
-          </div>
-        ))}
-      </div>
+      {isChatActive && (
+        <div className="chat-box">
+          {messages.map((msg, index) => (
+            <div key={index} className={msg.sender}>
+              <b>{msg.sender === "user" ? "You" : "AI"}:</b> {msg.text}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }
