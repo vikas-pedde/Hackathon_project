@@ -844,6 +844,7 @@
 // export default LoanForm;
 
 import React, { useState, useRef } from "react";
+import "./loan.css";
 
 function LoanForm() {
 
@@ -989,27 +990,86 @@ function LoanForm() {
   };
 
   return (
+    <div className="loan-container">
+      <div className="loan-card">
+        <h2 className="loan-title">Loan Application</h2>
+        
+        {!uploaded && (
+          <div className="input-group">
+            <label className="input-label">Upload Aadhaar Card</label>
+            <input type="file" onChange={handleUpload} className="file-input" />
+          </div>
+        )}
 
-    <div style={{padding:"40px"}}>
+        <div className="input-group">
+          <label className="input-label">Full Name</label>
+          <input 
+            type="text" 
+            value={formData.name} 
+            placeholder="Name" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
-      <h2>Loan Application</h2>
+        <div className="input-group">
+          <label className="input-label">Date of Birth</label>
+          <input 
+            type="text" 
+            value={formData.dob} 
+            placeholder="DOB" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
-      {!uploaded && (
-        <input type="file" onChange={handleUpload}/>
-      )}
+        <div className="input-group">
+          <label className="input-label">Aadhaar Number</label>
+          <input 
+            type="text" 
+            value={formData.aadhar} 
+            placeholder="Aadhaar" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
-      <br/><br/>
+        <div className="input-group">
+          <label className="input-label">Occupation</label>
+          <input 
+            type="text" 
+            value={formData.occupation} 
+            placeholder="Occupation" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
-      <input value={formData.name} placeholder="Name" readOnly/><br/><br/>
-      <input value={formData.dob} placeholder="DOB" readOnly/><br/><br/>
-      <input value={formData.aadhar} placeholder="Aadhaar" readOnly/><br/><br/>
+        <div className="input-group">
+          <label className="input-label">Annual Income</label>
+          <input 
+            type="text" 
+            value={formData.income} 
+            placeholder="Income" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
-      <input value={formData.occupation} placeholder="Occupation" readOnly/><br/><br/>
-      <input value={formData.income} placeholder="Income" readOnly/><br/><br/>
-      <input value={formData.loanAmount} placeholder="Loan Amount" readOnly/><br/><br/>
+        <div className="input-group">
+          <label className="input-label">Loan Amount</label>
+          <input 
+            type="text" 
+            value={formData.loanAmount} 
+            placeholder="Loan Amount" 
+            readOnly 
+            className="loan-input"
+          />
+        </div>
 
+        <button className="submit-btn">Submit Application</button>
+      </div>
     </div>
-
   );
 
 }

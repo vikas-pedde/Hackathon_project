@@ -70,18 +70,39 @@ function LoginPage() {
 
   /* ================= SPEAK ================= */
 
-  const speak = (text, lang = language, callback) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
+  // const speak = (text, lang = language, callback) => {
+  //   const utterance = new SpeechSynthesisUtterance(text);
+  //   utterance.lang = lang;
 
-    utterance.onend = () => {
-      if (callback) callback();
-    };
+  //   utterance.onend = () => {
+  //     if (callback) callback();
+  //   };
 
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+  //   window.speechSynthesis.cancel();
+  //   window.speechSynthesis.speak(utterance);
+  // };
+const speak = (text, lang = language, callback) => {
+  const synth = window.speechSynthesis;
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.lang = lang;
+
+  const voices = synth.getVoices();
+
+  // Try to find matching language voice
+  const matchedVoice = voices.find(v => v.lang === lang);
+
+  if (matchedVoice) {
+    utterance.voice = matchedVoice;
+  }
+
+  utterance.onend = () => {
+    if (callback) callback();
   };
 
+  synth.cancel();
+  synth.speak(utterance);
+};
   /* ================= RECOGNITION ================= */
 
   const startRecognition = (lang, callback) => {
